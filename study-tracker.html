@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Study Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --accent: #a78bfa;
+    --accent2: #34d399;
+    --accent3: #fb923c;
+    --text: #f0eeff;
+    --muted: #888899;
+    --danger: #f87171;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 2rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* Stats Row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .stat-card:nth-child(1) .stat-value { color: var(--accent); }
+  .stat-card:nth-child(2) .stat-value { color: var(--accent2); }
+  .stat-card:nth-child(3) .stat-value { color: var(--accent3); }
+
+  /* Timer Panel */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .panel-title {
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  .timer-display {
+    font-size: 3rem;
+    font-weight: 800;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    transition: color 0.3s;
+  }
+
+  .timer-display.running { color: var(--accent2); }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    padding: 0.55rem 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"] { flex: 1; min-width: 140px; }
+  input[type="number"] { width: 80px; }
+
+  select { min-width: 120px; }
+  select option { background: var(--surface2); }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  button {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary { background: var(--accent); color: #0e0e10; }
+  .btn-success { background: var(--accent2); color: #0e0e10; }
+  .btn-danger  { background: var(--danger); color: #fff; }
+  .btn-muted   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  /* Plans */
+  .plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 0.75rem;
+  }
+
+  .plan-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .plan-card.done { border-color: var(--accent2); opacity: 0.7; }
+
+  .plan-subject {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .plan-meta {
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .plan-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .plan-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s; }
+  .plan-card.done .plan-bar { background: var(--accent2); }
+
+  .plan-actions { display: flex; gap: 6px; }
+  .plan-actions button { font-size: 0.72rem; padding: 0.3rem 0.7rem; border-radius: 6px; }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 6px;
+  }
+
+  .badge-purple { background: #3d3360; color: var(--accent); }
+  .badge-green  { background: #1a3d30; color: var(--accent2); }
+  .badge-orange { background: #3d2610; color: var(--accent3); }
+
+  /* Log */
+  .log-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 0.75rem; }
+
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .log-subject { font-weight: 600; }
+  .log-right { display: flex; align-items: center; gap: 10px; }
+  .log-duration {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent2);
+  }
+  .log-date { font-size: 0.72rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    font-size: 0.8rem;
+    padding: 0.2rem 0.4rem;
+    cursor: pointer;
+    border-radius: 4px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .del-btn:hover { opacity: 1; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-family: 'DM Mono', monospace;
+    padding: 1.5rem 0;
+  }
+
+  /* Weekly chart */
+  .week-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-top: 1rem; }
+  .day-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .day-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+  .day-bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 3px; transition: height 0.4s; }
+  .day-label { font-size: 0.65rem; font-family: 'DM Mono', monospace; color: var(--muted); }
+  .day-val { font-size: 0.65rem; font-family: 'DM Mono', monospace; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📚 Study Tracker</h1>
+  <p class="subtitle">// track sessions · plan subjects · hit your goals</p>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-today">0h 0m</div>
+      <div class="stat-label">Today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-week">0h</div>
+      <div class="stat-label">This Week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-sessions">0</div>
+      <div class="stat-label">Sessions</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="panel">
+    <div class="panel-title">⏱ Live Timer</div>
+    <div class="timer-display" id="timer-display">00:00:00</div>
+    <div class="input-row">
+      <input type="text" id="timer-subject" placeholder="Subject (e.g. Math, Physics)" />
+      <select id="timer-tag">
+        <option value="Study">Study</option>
+        <option value="Revision">Revision</option>
+        <option value="Practice">Practice</option>
+        <option value="Reading">Reading</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-start" onclick="startTimer()">▶ Start</button>
+      <button class="btn-muted" id="btn-pause" onclick="pauseTimer()" disabled>⏸ Pause</button>
+      <button class="btn-success" id="btn-stop" onclick="stopTimer()" disabled>■ Save Session</button>
+      <button class="btn-danger" onclick="resetTimer()">✕ Reset</button>
+    </div>
+  </div>
+
+  <!-- Manual Log -->
+  <div class="panel">
+    <div class="panel-title">✏ Log a Past Session</div>
+    <div class="input-row">
+      <input type="text" id="manual-subject" placeholder="Subject" style="flex:2"/>
+      <input type="number" id="manual-hours" placeholder="hrs" min="0" max="24"/>
+      <input type="number" id="manual-mins" placeholder="min" min="0" max="59"/>
+      <select id="manual-tag">
+        <option value="Study">Study</option>
+        <option value="Revision">Revision</option>
+        <option value="Practice">Practice</option>
+        <option value="Reading">Reading</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="logManual()">+ Add Log</button>
+  </div>
+
+  <!-- Plans -->
+  <div class="panel">
+    <div class="panel-title">📋 Study Plans</div>
+    <div class="input-row">
+      <input type="text" id="plan-subject" placeholder="Subject name" />
+      <input type="number" id="plan-goal" placeholder="Goal hrs" min="1" max="999" style="width:90px"/>
+    </div>
+    <button class="btn-primary" onclick="addPlan()" style="margin-bottom:0.75rem">+ Add Plan</button>
+    <div class="plan-grid" id="plan-grid"></div>
+  </div>
+
+  <!-- Weekly Chart -->
+  <div class="panel">
+    <div class="panel-title">📊 This Week</div>
+    <div class="week-chart" id="week-chart"></div>
+  </div>
+
+  <!-- Log -->
+  <div class="panel">
+    <div class="panel-title">🗂 Session Log</div>
+    <ul class="log-list" id="log-list"></ul>
+  </div>
+</div>
+
+<script>
+// ── Storage helpers ──────────────────────────────────
+const S = {
+  get: k => JSON.parse(localStorage.getItem(k) || 'null'),
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+// ── State ────────────────────────────────────────────
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+let timerPaused = false;
+
+function getLogs() { return S.get('study_logs') || []; }
+function getPlans() { return S.get('study_plans') || []; }
+function saveLogs(l) { S.set('study_logs', l); }
+function savePlans(p) { S.set('study_plans', p); }
+
+// ── Timer ────────────────────────────────────────────
+function startTimer() {
+  if (!timerRunning) {
+    timerRunning = true; timerPaused = false;
+    timerInterval = setInterval(() => {
+      timerSeconds++;
+      updateTimerDisplay();
+    }, 1000);
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-pause').disabled = false;
+    document.getElementById('btn-stop').disabled = false;
+    document.getElementById('timer-display').classList.add('running');
+  }
+}
+
+function pauseTimer() {
+  if (timerRunning && !timerPaused) {
+    clearInterval(timerInterval);
+    timerPaused = true; timerRunning = false;
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-start').textContent = '▶ Resume';
+    document.getElementById('timer-display').classList.remove('running');
+  }
+}
+
+function stopTimer() {
+  if (timerSeconds < 5) { alert('Session too short!'); return; }
+  clearInterval(timerInterval);
+  const subject = document.getElementById('timer-subject').value.trim() || 'General';
+  const tag = document.getElementById('timer-tag').value;
+  saveSession(subject, Math.floor(timerSeconds / 60), tag);
+  resetTimer();
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerSeconds = 0; timerRunning = false; timerPaused = false;
+  updateTimerDisplay();
+  document.getElementById('timer-display').classList.remove('running');
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-start').textContent = '▶ Start';
+  document.getElementById('btn-pause').disabled = true;
+  document.getElementById('btn-stop').disabled = true;
+}
+
+function updateTimerDisplay() {
+  const h = Math.floor(timerSeconds / 3600);
+  const m = Math.floor((timerSeconds % 3600) / 60);
+  const s = timerSeconds % 60;
+  document.getElementById('timer-display').textContent =
+    [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+// ── Manual Log ───────────────────────────────────────
+function logManual() {
+  const subject = document.getElementById('manual-subject').value.trim();
+  const h = parseInt(document.getElementById('manual-hours').value) || 0;
+  const m = parseInt(document.getElementById('manual-mins').value) || 0;
+  const tag = document.getElementById('manual-tag').value;
+  if (!subject) { alert('Enter a subject!'); return; }
+  if (h === 0 && m === 0) { alert('Enter at least 1 minute!'); return; }
+  saveSession(subject, h * 60 + m, tag);
+  document.getElementById('manual-subject').value = '';
+  document.getElementById('manual-hours').value = '';
+  document.getElementById('manual-mins').value = '';
+}
+
+// ── Save Session ─────────────────────────────────────
+function saveSession(subject, totalMins, tag) {
+  const logs = getLogs();
+  logs.unshift({
+    id: Date.now(),
+    subject,
+    minutes: totalMins,
+    tag,
+    date: new Date().toISOString()
+  });
+  saveLogs(logs);
+  renderAll();
+}
+
+// ── Plans ─────────────────────────────────────────────
+function addPlan() {
+  const subject = document.getElementById('plan-subject').value.trim();
+  const goal = parseInt(document.getElementById('plan-goal').value) || 0;
+  if (!subject || goal < 1) { alert('Enter subject and goal hours!'); return; }
+  const plans = getPlans();
+  plans.push({ id: Date.now(), subject, goalHours: goal, done: false });
+  savePlans(plans);
+  document.getElementById('plan-subject').value = '';
+  document.getElementById('plan-goal').value = '';
+  renderAll();
+}
+
+function togglePlan(id) {
+  const plans = getPlans().map(p => p.id === id ? { ...p, done: !p.done } : p);
+  savePlans(plans); renderAll();
+}
+
+function deletePlan(id) {
+  savePlans(getPlans().filter(p => p.id !== id)); renderAll();
+}
+
+function deleteLog(id) {
+  saveLogs(getLogs().filter(l => l.id !== id)); renderAll();
+}
+
+// ── Compute helpers ───────────────────────────────────
+function hoursForSubject(subject) {
+  return getLogs()
+    .filter(l => l.subject.toLowerCase() === subject.toLowerCase())
+    .reduce((s, l) => s + l.minutes, 0) / 60;
+}
+
+function todayMins() {
+  const today = new Date().toDateString();
+  return getLogs()
+    .filter(l => new Date(l.date).toDateString() === today)
+    .reduce((s, l) => s + l.minutes, 0);
+}
+
+function weekMins() {
+  const now = new Date();
+  const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+  start.setHours(0,0,0,0);
+  return getLogs()
+    .filter(l => new Date(l.date) >= start)
+    .reduce((s, l) => s + l.minutes, 0);
+}
+
+function tagBadge(tag) {
+  const map = { Study: 'badge-purple', Revision: 'badge-green', Practice: 'badge-orange', Reading: 'badge-purple' };
+  return `<span class="badge ${map[tag] || 'badge-purple'}">${tag}</span>`;
+}
+
+function fmtDur(mins) {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+// ── Render ────────────────────────────────────────────
+function renderAll() {
+  renderStats();
+  renderPlans();
+  renderLog();
+  renderWeek();
+}
+
+function renderStats() {
+  const tm = todayMins();
+  const wm = weekMins();
+  const th = Math.floor(tm/60), tmm = tm%60;
+  document.getElementById('stat-today').textContent = `${th}h ${tmm}m`;
+  document.getElementById('stat-week').textContent = `${(wm/60).toFixed(1)}h`;
+  document.getElementById('stat-sessions').textContent = getLogs().length;
+}
+
+function renderPlans() {
+  const plans = getPlans();
+  const grid = document.getElementById('plan-grid');
+  if (!plans.length) { grid.innerHTML = '<div class="empty-state">No plans yet. Add one above.</div>'; return; }
+  grid.innerHTML = plans.map(p => {
+    const logged = hoursForSubject(p.subject);
+    const pct = Math.min(100, Math.round((logged / p.goalHours) * 100));
+    return `
+    <div class="plan-card ${p.done ? 'done' : ''}">
+      ${tagBadge(p.done ? 'Done ✓' : 'In Progress')}
+      <div class="plan-subject">${p.subject}</div>
+      <div class="plan-meta">${logged.toFixed(1)}h / ${p.goalHours}h goal · ${pct}%</div>
+      <div class="plan-bar-bg"><div class="plan-bar" style="width:${pct}%"></div></div>
+      <div class="plan-actions">
+        <button class="btn-success" onclick="togglePlan(${p.id})">${p.done ? '↩ Undo' : '✓ Done'}</button>
+        <button class="btn-danger" onclick="deletePlan(${p.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog() {
+  const logs = getLogs();
+  const ul = document.getElementById('log-list');
+  if (!logs.length) { ul.innerHTML = '<div class="empty-state">No sessions logged yet.</div>'; return; }
+  ul.innerHTML = logs.slice(0, 30).map(l => {
+    const d = new Date(l.date);
+    const dateStr = d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ' ' +
+      d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+    return `
+    <li class="log-item">
+      <div>
+        <span class="log-subject">${l.subject}</span>
+        ${tagBadge(l.tag)}
+      </div>
+      <div class="log-right">
+        <span class="log-duration">${fmtDur(l.minutes)}</span>
+        <span class="log-date">${dateStr}</span>
+        <button class="del-btn" onclick="deleteLog(${l.id})">✕</button>
+      </div>
+    </li>`;
+  }).join('');
+}
+
+function renderWeek() {
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const now = new Date();
+  const weekData = days.map((d, i) => {
+    const day = new Date(now);
+    day.setDate(now.getDate() - now.getDay() + i);
+    day.setHours(0,0,0,0);
+    const next = new Date(day); next.setDate(day.getDate() + 1);
+    const mins = getLogs()
+      .filter(l => { const t = new Date(l.date); return t >= day && t < next; })
+      .reduce((s, l) => s + l.minutes, 0);
+    return { label: d, mins };
+  });
+
+  const maxMins = Math.max(...weekData.map(d => d.mins), 60);
+  const chart = document.getElementById('week-chart');
+  chart.innerHTML = weekData.map(d => `
+    <div class="day-col">
+      <div class="day-val">${d.mins > 0 ? fmtDur(d.mins) : ''}</div>
+      <div class="day-bar-wrap">
+        <div class="day-bar" style="height:${Math.round((d.mins/maxMins)*100)}%"></div>
+      </div>
+      <div class="day-label">${d.label}</div>
+    </div>`).join('');
+}
+
+// ── Init ──────────────────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
